@@ -41,6 +41,15 @@ class ThemeImportTest {
     }
 
     @Test
+    fun explicitSingleRowFalseCanBeOverriddenByRowsBelowDock() {
+        assertEquals(false, ThemeImport.parse(JSONObject("""{"single_row":false}""")).oneRow)
+        assertEquals(
+            true,
+            ThemeImport.parse(JSONObject("""{"single_row":false,"rows_below_dock":0}""")).oneRow,
+        )
+    }
+
+    @Test
     fun reducedMotionWinsOverEffects() {
         val plan = ThemeImport.parse(JSONObject("""{"advanced_effects":true,"reduced_motion":true,"columns":3}"""))
         assertEquals(Effects.Lite, plan.effects)

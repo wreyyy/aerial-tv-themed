@@ -53,7 +53,7 @@ object ThemeImport {
         fun bool(key: String): Boolean? = if (json.has(key)) json.optBoolean(key) else null
         fun int(key: String): Int? = if (json.has(key)) json.optInt(key) else null
         val columns = int("columns")?.coerceIn(AerialSettings.HOME_COLUMNS.first, AerialSettings.HOME_COLUMNS.last)
-        val oneRow = bool("single_row")?.takeIf { it } ?: int("rows_below_dock")?.let { it == 0 }
+        val oneRow = bool("single_row")?.takeIf { it } ?: int("rows_below_dock")?.let { it == 0 } ?: bool("single_row")
         val plate = bool("dock_glass") ?: bool("dock_band")
         val clock = when (json.optString("clock_format", "")) {
             "12" -> ClockHours.H12
