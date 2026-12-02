@@ -148,13 +148,13 @@ object ThemeImport {
                     }
                     continue
                 }
-                if (!PICTURE.containsMatchIn(base) || base.startsWith("screenshot") || pictures.size >= MAX_PICTURES || name in pictures) continue
+                if (!PICTURE.containsMatchIn(base) || base.startsWith("screenshot") || pictures.size >= MAX_PICTURES || left <= 0 || name in pictures) continue
                 // Named by its place in the zip, never by its path: nothing is written outside [dir].
                 val file = File(dir, "${pictures.size}.bin")
                 val n = file.outputStream().use { copyLimited(z, it, minOf(MAX_ENTRY, left)) }
                 if (n < 0) {
                     file.delete()
-                    if (left < MAX_ENTRY) break
+                    if (left < MAX_ENTRY) left = 0
                     continue
                 }
                 left -= n

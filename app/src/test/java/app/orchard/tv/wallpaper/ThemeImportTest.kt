@@ -99,4 +99,15 @@ class ThemeImportTest {
         assertTrue(pictures.sumOf { it.length() } <= 200L * 1024 * 1024)
         zip.delete(); dir.deleteRecursively()
     }
+
+    @Test
+    fun configAfterTheTotalLimitIsStillRead() {
+        val dir = Files.createTempDirectory("theme").toFile()
+        val zip = zip(*Array(8) { "w/$it.jpg" to 39L * 1024 * 1024 }, "config.json" to 0L)
+        val (config, pictures) = ThemeImport.read(zip, dir)!!
+        assertTrue(config.contains("columns"))
+        assertEquals(5, pictures.size)
+        assertEquals(5, dir.listFiles()!!.size)
+        zip.delete(); dir.deleteRecursively()
+    }
 }
