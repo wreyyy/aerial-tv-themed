@@ -132,6 +132,7 @@ class PhoneServer private constructor(private val context: Context, private val 
                     json(state())
                 }
                 session.method == Method.POST && path == "/api/upload" -> upload(session)
+                session.method == Method.POST && path == "/api/theme" -> theme(session)
                 session.method == Method.POST && path == "/api/videos/send" -> video(session)
                 session.method == Method.POST && path == "/api/videos/delete" -> {
                     val removed = ScreensaverVideos.delete(context, form(session)["id"].orEmpty())
@@ -478,6 +479,20 @@ class PhoneServer private constructor(private val context: Context, private val 
             }
         }
         return json(state().put("added", added))
+    }
+
+    /** A CleanYourTV theme folder, zipped on the phone (ThemeImport). */
+    private fun theme(session: IHTTPSession): Response {
+        if (tooLarge(session)) return text(Response.Status.BAD_REQUEST, "too large")
+        val files = HashMap<String, String>()
+        session.parseBody(files)
+        val zip = files.values.map(::File).firstOrNull { it.exists() && it.length() > 0 }
+            ?: return text(Response.Status.BAD_REQUEST, "no file")
+        val result = runBlocking(Dispatchers.Main) { ThemeImport.import(zip) }
+            ?: return text(Response.Status.BAD_REQUEST, "not a theme")
+        val theme = JSONObject().put("pictures", result.pictures)
+            .put("applied", JSONArray(result.applied)).put("skipped", JSONArray(result.skipped))
+        return json(state().put("theme", theme))
     }
 
     /**

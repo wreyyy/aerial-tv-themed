@@ -378,6 +378,12 @@
   </div>
   <p class="foot" id="wxHint"></p>
 
+  <h2 data-i18n="theme_h"></h2>
+  <div class="list">
+    <label class="item"><span class="txt"><span id="themeLabel" data-i18n="theme_import"></span><span class="sub" data-i18n="theme_sub"></span></span><input id="themeFile" type="file" accept=".zip,application/zip" hidden></label>
+  </div>
+  <p class="foot" data-i18n="theme_hint"></p>
+
   <div id="moreKids"></div>
   <h2 data-i18n="this_tv"></h2>
   <div class="list">
@@ -424,7 +430,7 @@ let state = null, stateJson = '';
 
 // The language: ?lang=ru in the address, else the one picked under More (kept on the phone), else the
 // first of the phone's preferred languages that has a table, else English. Keys are in KEYS, one array of texts per language.
-const KEYS = ["screensaver", "screensaver_short", "ss_aerial", "ss_photos", "ss_clock", "focus", "focus_high", "focus_standard", "weather", "city_ph", "set", "upload_label", "feedback_h", "feedback_hint", "diag_show", "diag_copy", "diag_github", "hint_aerial", "hint_photos", "hint_clock", "g_live", "g_live_sub", "g_daily", "g_daily_sub", "g_photo", "g_builtin", "g_auto", "toast_wallpaper", "aria_delete", "confirm_delete", "wx_clear", "wx_partlycloudy", "wx_cloudy", "wx_fog", "wx_rain", "wx_snow", "wx_thunder", "wx_chosen", "wx_auto_btn", "toast_auto", "wx_guessed", "wx_none", "tag_source", "aria_rename", "toast_renamed", "toast_name_reset", "toast_rename_fail", "aria_reset_icon", "toast_icon_reset", "focus_hint_standard", "focus_hint_high", "daily_title", "daily_caption", "rotate_title", "rotate_caption", "empty_photos", "add_second", "toast_tv_updated", "sending_n", "toast_added", "toast_no_photos", "toast_send_fail", "toast_city_set", "toast_city_nf", "toast_set_fail", "toast_sending_icon", "toast_icon_set", "toast_icon_bad", "diag_collecting", "toast_diag_fail", "toast_copied", "toast_copy_manual", "language", "hint_follows", "ss_videos", "hint_videos", "videos_h", "videos_upload", "videos_hint", "videos_empty", "confirm_video_delete", "toast_videos_added", "toast_video_bad", "sending_video", "hint_system", "tab_home", "tab_more", "current_wp", "cancel", "save", "name_ph", "rename_hint", "change_icon", "this_tv", "folder_count", "folder_ph", "inputs_h", "inputs_hint", "rename_hint_app", "was_named", "arrange_hint", "arrange_unready", "hidden_h", "hidden_none", "hidden_locked", "show_app", "hide_app", "to_folder", "new_folder", "out_of_folder", "ungroup", "ungroup_confirm", "folder_hint", "toast_hidden", "toast_shown", "toast_in_folder", "toast_out_folder", "toast_ungrouped", "tab_looks", "looks_title", "show_on_home", "source_device", "source_plain", "source_device_hint", "tv_model", "sw_always", "sw_always_sub", "sw_weather", "sw_saver_time", "sw_saver_time_sub", "sw_saver_place", "sw_saver_place_sub", "g_source_sub", "icon_h", "icon_library", "icon_own", "icon_custom", "toast_icon_picked", "drop_hint", "drop_sub", "drop_none", "toast_diag_paste", "kids_h", "elders_h", "kids_used", "kids_left", "kids_nolimit", "kids_allowed", "kids_lock_day", "kids_lock_late", "kids_lock_break", "kids_pin_ph", "kids_unlock", "kids_wrong", "kids_need_pin", "kids_locked_foot", "kids_add", "kids_day", "kids_leave_k", "kids_leave_e", "kids_paused", "kids_resume", "kids_min", "kids_hm", "kids_erase", "kids_hr", "kids_both", "kids_off_line", "kids_settings", "kids_no_pin", "kids_pin_foot", "ks_meta", "ks_on", "ks_on_sub", "ks_block", "ks_block_sub", "ks_block_noguard", "ks_time_h", "ks_weekday", "ks_weekend", "ks_minutes", "ks_nolimit", "ks_window", "ks_from", "ks_to", "ks_break", "ks_break_every", "ks_break_len", "ks_time_foot", "ks_apps", "ks_apps_sub", "ks_input", "ks_save", "ks_saved", "ks_invalid", "ks_for", "wx_temp", "ss_sleep", "hint_sleep", "power_off", "power_off_confirm", "power_off_done", "power_off_fail", "icon_more", "icon_more_hint", "icon_more_fail", "icon_search_ph", "icon_search_none"];
+const KEYS = ["screensaver", "screensaver_short", "ss_aerial", "ss_photos", "ss_clock", "focus", "focus_high", "focus_standard", "weather", "city_ph", "set", "upload_label", "feedback_h", "feedback_hint", "diag_show", "diag_copy", "diag_github", "hint_aerial", "hint_photos", "hint_clock", "g_live", "g_live_sub", "g_daily", "g_daily_sub", "g_photo", "g_builtin", "g_auto", "toast_wallpaper", "aria_delete", "confirm_delete", "wx_clear", "wx_partlycloudy", "wx_cloudy", "wx_fog", "wx_rain", "wx_snow", "wx_thunder", "wx_chosen", "wx_auto_btn", "toast_auto", "wx_guessed", "wx_none", "tag_source", "aria_rename", "toast_renamed", "toast_name_reset", "toast_rename_fail", "aria_reset_icon", "toast_icon_reset", "focus_hint_standard", "focus_hint_high", "daily_title", "daily_caption", "rotate_title", "rotate_caption", "empty_photos", "add_second", "toast_tv_updated", "sending_n", "toast_added", "toast_no_photos", "toast_send_fail", "toast_city_set", "toast_city_nf", "toast_set_fail", "toast_sending_icon", "toast_icon_set", "toast_icon_bad", "diag_collecting", "toast_diag_fail", "toast_copied", "toast_copy_manual", "language", "hint_follows", "ss_videos", "hint_videos", "videos_h", "videos_upload", "videos_hint", "videos_empty", "confirm_video_delete", "toast_videos_added", "toast_video_bad", "sending_video", "hint_system", "tab_home", "tab_more", "current_wp", "cancel", "save", "name_ph", "rename_hint", "change_icon", "this_tv", "folder_count", "folder_ph", "inputs_h", "inputs_hint", "rename_hint_app", "was_named", "arrange_hint", "arrange_unready", "hidden_h", "hidden_none", "hidden_locked", "show_app", "hide_app", "to_folder", "new_folder", "out_of_folder", "ungroup", "ungroup_confirm", "folder_hint", "toast_hidden", "toast_shown", "toast_in_folder", "toast_out_folder", "toast_ungrouped", "tab_looks", "looks_title", "show_on_home", "source_device", "source_plain", "source_device_hint", "tv_model", "sw_always", "sw_always_sub", "sw_weather", "sw_saver_time", "sw_saver_time_sub", "sw_saver_place", "sw_saver_place_sub", "g_source_sub", "icon_h", "icon_library", "icon_own", "icon_custom", "toast_icon_picked", "drop_hint", "drop_sub", "drop_none", "toast_diag_paste", "kids_h", "elders_h", "kids_used", "kids_left", "kids_nolimit", "kids_allowed", "kids_lock_day", "kids_lock_late", "kids_lock_break", "kids_pin_ph", "kids_unlock", "kids_wrong", "kids_need_pin", "kids_locked_foot", "kids_add", "kids_day", "kids_leave_k", "kids_leave_e", "kids_paused", "kids_resume", "kids_min", "kids_hm", "kids_erase", "kids_hr", "kids_both", "kids_off_line", "kids_settings", "kids_no_pin", "kids_pin_foot", "ks_meta", "ks_on", "ks_on_sub", "ks_block", "ks_block_sub", "ks_block_noguard", "ks_time_h", "ks_weekday", "ks_weekend", "ks_minutes", "ks_nolimit", "ks_window", "ks_from", "ks_to", "ks_break", "ks_break_every", "ks_break_len", "ks_time_foot", "ks_apps", "ks_apps_sub", "ks_input", "ks_save", "ks_saved", "ks_invalid", "ks_for", "wx_temp", "ss_sleep", "hint_sleep", "power_off", "power_off_confirm", "power_off_done", "power_off_fail", "icon_more", "icon_more_hint", "icon_more_fail", "icon_search_ph", "icon_search_none", "theme_h", "theme_import", "theme_sub", "theme_hint", "theme_sending", "theme_done", "theme_bad"];
 const TEXTS = {
  "zh": [
   "屏幕保护程序",
@@ -634,7 +640,14 @@ const TEXTS = {
   "图标库里所有的图，任何一张都能给这个 App 用。图片从 Aerial 官网加载，手机要能上网。",
   "图标库没加载出来：电视或手机连不上 Aerial 官网。",
   "搜索 App 名称或包名",
-  "没有找到。换个叫法试试，或者输入包名。"
+  "没有找到。换个叫法试试，或者输入包名。",
+  "CleanYourTV 主题",
+  "导入主题（.zip）",
+  "壁纸、每排 App 数、底板、时钟格式、效果",
+  "把 cleanyourtv 仓库 themes/ 下的一个主题文件夹打包成 zip 发送。图片存进「我的照片」，只采用 Aerial 有对应设置的项。",
+  "正在发送主题…",
+  "已导入：{n} 张图片，{m} 项设置",
+  "不是可用的 CleanYourTV 主题 zip"
  ],
  "en": [
   "Screensaver",
@@ -844,7 +857,14 @@ const TEXTS = {
   "Every picture in the icon library; any of them can be this app's. They load from Aerial's website, so the phone needs the internet.",
   "The icon library did not load: the TV or the phone cannot reach Aerial's website.",
   "Search an app name or package",
-  "Nothing found. Try another name for it, or its package name."
+  "Nothing found. Try another name for it, or its package name.",
+  "CleanYourTV themes",
+  "Import a theme (.zip)",
+  "Wallpapers, apps a row, shelf, clock format, effects",
+  "Zip one theme folder from themes/ in the cleanyourtv repository and send it. Its pictures go to My Photos; only keys Aerial has a setting for are used.",
+  "Sending the theme…",
+  "Imported: {n} pictures, {m} settings",
+  "Not a CleanYourTV theme zip"
  ],
  "ru": [
   "Заставка",
@@ -1054,7 +1074,14 @@ const TEXTS = {
   "Все картинки библиотеки значков; любую можно назначить этому приложению. Они загружаются с сайта Aerial, телефону нужен интернет.",
   "Библиотека значков не загрузилась: телевизор или телефон не может связаться с сайтом Aerial.",
   "Найти по названию или пакету",
-  "Ничего не найдено. Попробуйте другое название или имя пакета."
+  "Ничего не найдено. Попробуйте другое название или имя пакета.",
+  "Темы CleanYourTV",
+  "Импортировать тему (.zip)",
+  "Обои, приложений в ряду, подложка, формат часов, эффекты",
+  "Упакуйте папку темы из themes/ репозитория cleanyourtv в zip и отправьте. Картинки попадут в «Мои фото»; применяются только ключи, для которых в Aerial есть настройка.",
+  "Отправка темы…",
+  "Импортировано: картинок {n}, настроек {m}",
+  "Это не zip-архив темы CleanYourTV"
  ],
  "uk": [
   "Заставка",
@@ -1264,7 +1291,14 @@ const TEXTS = {
   "Усі картинки бібліотеки значків; будь-яку можна призначити цьому застосунку. Вони завантажуються з сайту Aerial, телефону потрібен інтернет.",
   "Бібліотека значків не завантажилася: телевізор або телефон не може з'єднатися із сайтом Aerial.",
   "Знайти за назвою або пакетом",
-  "Нічого не знайдено. Спробуйте іншу назву або назву пакета."
+  "Нічого не знайдено. Спробуйте іншу назву або назву пакета.",
+  "Теми CleanYourTV",
+  "Імпортувати тему (.zip)",
+  "Шпалери, застосунків у ряду, підкладка, формат годинника, ефекти",
+  "Запакуйте теку теми з themes/ репозиторію cleanyourtv у zip і надішліть. Зображення потраплять до «Мої фото»; застосовуються лише ключі, для яких в Aerial є налаштування.",
+  "Надсилання теми…",
+  "Імпортовано: зображень {n}, налаштувань {m}",
+  "Це не zip-архів теми CleanYourTV"
  ],
  "kk": [
   "Экран қорғаушы",
@@ -1474,7 +1508,14 @@ const TEXTS = {
   "Белгішелер кітапханасындағы барлық сурет; кез келгенін осы қолданбаға беруге болады. Олар Aerial сайтынан жүктеледі, телефонға интернет керек.",
   "Белгішелер кітапханасы жүктелмеді: теледидар не телефон Aerial сайтына қосыла алмайды.",
   "Қолданба атауын не бумасын іздеу",
-  "Ештеңе табылмады. Басқа атауын не бума атауын жазып көріңіз."
+  "Ештеңе табылмады. Басқа атауын не бума атауын жазып көріңіз.",
+  "CleanYourTV тақырыптары",
+  "Тақырыпты импорттау (.zip)",
+  "Тұсқағаздар, қатардағы қолданбалар, табан, сағат пішімі, әсерлер",
+  "cleanyourtv репозиторийіндегі themes/ ішінен бір тақырып қалтасын zip етіп жіберіңіз. Суреттер «Менің суреттерім» бөліміне түседі; тек Aerial-да баптауы бар кілттер қолданылады.",
+  "Тақырып жіберілуде…",
+  "Импортталды: {n} сурет, {m} баптау",
+  "Бұл CleanYourTV тақырыбының zip файлы емес"
  ]
 };
 const LANGS = Object.keys(TEXTS);
@@ -1728,6 +1769,20 @@ function renderWallpapers() {
 }
 let uploading = 0;
 function uploadPhotos(e) { sendPhotos([...e.target.files]); }
+async function importTheme(e) {
+  const f = e.target.files[0]; e.target.value = '';
+  if (!f) return;
+  $('#themeLabel').textContent = t('theme_sending');
+  try {
+    const fd = new FormData(); fd.append('theme', f);
+    const r = await fetch(base + 'api/theme', { method: 'POST', body: fd, headers: pinHeaders() });
+    if (!r.ok) throw new Error(r.status);
+    const next = await r.json(); kidsRefused(next); take(next);
+    toast(t('theme_done', { n: next.theme.pictures, m: next.theme.applied.length }));
+  } catch (err) { toast(t('theme_bad')); }
+  $('#themeLabel').textContent = t('theme_import');
+}
+$('#themeFile').onchange = importTheme;
 async function sendPhotos(files) {
   if (!files.length || uploading) return;
   uploading = files.length; stateJson = ''; render();
