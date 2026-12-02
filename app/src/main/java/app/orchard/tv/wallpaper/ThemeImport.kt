@@ -14,6 +14,8 @@ import org.json.JSONObject
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.File
+import java.io.InputStream
+import java.io.OutputStream
 import java.util.zip.ZipInputStream
 
 /**
@@ -26,6 +28,9 @@ object ThemeImport {
     private const val TAG = "AerialTheme"
     private const val MAX_PICTURES = 30
     private const val MAX_ENTRY = 40L * 1024 * 1024
+    // Unpacked, all pictures together: a zip that inflates past this (a zip bomb) stops there.
+    private const val MAX_TOTAL = 200L * 1024 * 1024
+    private const val MAX_CONFIG = 1L * 1024 * 1024
     private val PICTURE = Regex("""\.(jpe?g|png|webp)$""", RegexOption.IGNORE_CASE)
 
     /** What a theme's config.json asks of Aerial; null where it says nothing Aerial can use. */
@@ -86,13 +91,23 @@ object ThemeImport {
 
     /** Reads the zip, stores its pictures as My Photos and applies the plan. Null when it is not a theme. */
     suspend fun import(zip: File): Result? {
-        val (config, pictures) = withContext(Dispatchers.IO) { read(zip) } ?: return null
+        // The pictures are unpacked to files one by one, never all held in memory at once.
+        val dir = File(zip.parentFile, "theme-${System.nanoTime()}")
+        try {
+            return import(zip, dir)
+        } finally {
+            withContext(Dispatchers.IO) { dir.deleteRecursively() }
+        }
+    }
+
+    private suspend fun import(zip: File, dir: File): Result? {
+        val (config, pictures) = withContext(Dispatchers.IO) { dir.mkdirs(); read(zip, dir) } ?: return null
         val plan = runCatching { parse(JSONObject(config)) }.getOrElse { Log.w(TAG, "config.json", it); return null }
         val ids = mutableListOf<String>()
         val sources = if (plan.wallpaper) pictures else emptyList()
-        for (bytes in sources) {
-            val prepared = withContext(Dispatchers.Default) { prepare(bytes, plan.dim) } ?: continue
-            Wallpapers.addPhoto(ByteArrayInputStream(prepared))?.let(ids::add)
+        for (file in sources) {
+            val prepared = withContext(Dispatchers.Default) { prepare(file, plan.dim) } ?: continue
+            prepared.use { Wallpapers.addPhoto(it) }?.let(ids::add)
         }
         // A theme with no picture is its background colour alone (minimal, onyx).
         if (ids.isEmpty() && plan.background != null) {
@@ -115,52 +130,66 @@ object ThemeImport {
         return Result(ids.size, applied, plan.skipped)
     }
 
-    /** config.json and the theme's pictures, wherever the folder sits in the zip. */
-    private fun read(zip: File): Pair<String, List<ByteArray>>? {
+    /** config.json and the theme's pictures (unpacked into [dir]), wherever the folder sits in the zip. */
+    internal fun read(zip: File, dir: File): Pair<String, List<File>>? {
         var config: String? = null
-        val pictures = sortedMapOf<String, ByteArray>()
+        val pictures = sortedMapOf<String, File>()
+        var left = MAX_TOTAL
         ZipInputStream(zip.inputStream().buffered()).use { z ->
             while (true) {
                 val e = z.nextEntry ?: break
                 val name = e.name.replace('\\', '/')
                 val base = name.substringAfterLast('/')
                 if (e.isDirectory || name.contains("__MACOSX") || base.startsWith(".")) continue
-                val wanted = base == "config.json" ||
-                    (PICTURE.containsMatchIn(base) && !base.startsWith("screenshot") && pictures.size < MAX_PICTURES)
-                if (!wanted) continue
-                val bytes = readLimited(z) ?: continue
-                if (base == "config.json") { if (config == null) config = String(bytes) } else pictures[name] = bytes
+                if (base == "config.json") {
+                    if (config == null) {
+                        val out = ByteArrayOutputStream()
+                        if (copyLimited(z, out, MAX_CONFIG) >= 0) config = out.toString("UTF-8")
+                    }
+                    continue
+                }
+                if (!PICTURE.containsMatchIn(base) || base.startsWith("screenshot") || pictures.size >= MAX_PICTURES || name in pictures) continue
+                // Named by its place in the zip, never by its path: nothing is written outside [dir].
+                val file = File(dir, "${pictures.size}.bin")
+                val n = file.outputStream().use { copyLimited(z, it, minOf(MAX_ENTRY, left)) }
+                if (n < 0) {
+                    file.delete()
+                    if (left < MAX_ENTRY) break
+                    continue
+                }
+                left -= n
+                pictures[name] = file
             }
         }
         return config?.let { it to pictures.values.toList() }
     }
 
-    private fun readLimited(z: ZipInputStream): ByteArray? {
-        val out = ByteArrayOutputStream()
+    /** Bytes copied, or -1 when the entry is longer than [limit]. */
+    private fun copyLimited(input: InputStream, out: OutputStream, limit: Long): Long {
         val buf = ByteArray(64 * 1024)
         var total = 0L
         while (true) {
-            val n = z.read(buf)
-            if (n < 0) break
+            val n = input.read(buf)
+            if (n < 0) return total
             total += n
-            if (total > MAX_ENTRY) return null
+            if (total > limit) return -1
             out.write(buf, 0, n)
         }
-        return out.toByteArray()
     }
 
-    /** The picture with the theme's dimming baked in, as a JPEG; the original bytes when no dimming. */
-    private fun prepare(bytes: ByteArray, dim: Int): ByteArray? {
-        if (dim <= 0) return bytes
+    /** The picture with the theme's dimming baked in, as a JPEG; the original file when no dimming. */
+    private fun prepare(file: File, dim: Int): InputStream? {
+        if (dim <= 0) return file.inputStream()
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+        BitmapFactory.decodeFile(file.path, bounds)
         if (bounds.outWidth <= 0) return null
         var sample = 1
         while (maxOf(bounds.outWidth, bounds.outHeight) / (sample * 2) >= 2560) sample *= 2
         val opts = BitmapFactory.Options().apply { inSampleSize = sample; inMutable = true }
-        val bmp = BitmapFactory.decodeByteArray(bytes, 0, bytes.size, opts) ?: return null
+        val bmp = BitmapFactory.decodeFile(file.path, opts) ?: return null
         Canvas(bmp).drawColor(Color.argb(dim * 255 / 100, 0, 0, 0))
-        return ByteArrayOutputStream().also { bmp.compress(Bitmap.CompressFormat.JPEG, 90, it); bmp.recycle() }.toByteArray()
+        val jpeg = ByteArrayOutputStream().also { bmp.compress(Bitmap.CompressFormat.JPEG, 90, it); bmp.recycle() }.toByteArray()
+        return ByteArrayInputStream(jpeg)
     }
 
     private fun solid(color: Int): ByteArray {

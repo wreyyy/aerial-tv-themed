@@ -3,6 +3,10 @@ package app.orchard.tv.wallpaper
 import app.orchard.tv.settings.ClockHours
 import app.orchard.tv.settings.Effects
 import org.json.JSONObject
+import java.io.File
+import java.nio.file.Files
+import java.util.zip.ZipEntry
+import java.util.zip.ZipOutputStream
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -54,5 +58,45 @@ class ThemeImportTest {
         val plan = ThemeImport.parse(JSONObject("""{"advanced_effects":true,"reduced_motion":true,"columns":3}"""))
         assertEquals(Effects.Lite, plan.effects)
         assertEquals(4, plan.columns)
+    }
+
+    private fun zip(vararg entries: Pair<String, Long>): File {
+        val f = File.createTempFile("theme", ".zip")
+        ZipOutputStream(f.outputStream()).use { z ->
+            for ((name, size) in entries) {
+                z.putNextEntry(ZipEntry(name))
+                if (name.endsWith("config.json")) z.write("""{"columns":5}""".toByteArray())
+                else {
+                    val chunk = ByteArray(1024 * 1024)
+                    var left = size
+                    while (left > 0) { val n = minOf(left, chunk.size.toLong()).toInt(); z.write(chunk, 0, n); left -= n }
+                }
+                z.closeEntry()
+            }
+        }
+        return f
+    }
+
+    @Test
+    fun oversizedPicturesAreSkippedAndNothingLeavesTheFolder() {
+        val dir = Files.createTempDirectory("theme").toFile()
+        val zip = zip("t/config.json" to 0L, "t/huge.jpg" to 41L * 1024 * 1024, "../../evil.jpg" to 10L, "t/a.jpg" to 10L)
+        val (config, pictures) = ThemeImport.read(zip, dir)!!
+        assertTrue(config.contains("columns"))
+        assertEquals(2, pictures.size)
+        assertTrue(pictures.all { it.parentFile == dir && it.length() == 10L })
+        assertEquals(2, dir.listFiles()!!.size)
+        zip.delete(); dir.deleteRecursively()
+    }
+
+    @Test
+    fun unpackingStopsAtTheTotalLimit() {
+        val dir = Files.createTempDirectory("theme").toFile()
+        val big = 39L * 1024 * 1024
+        val zip = zip("config.json" to 0L, *Array(8) { "w/$it.jpg" to big })
+        val (_, pictures) = ThemeImport.read(zip, dir)!!
+        assertEquals(5, pictures.size)
+        assertTrue(pictures.sumOf { it.length() } <= 200L * 1024 * 1024)
+        zip.delete(); dir.deleteRecursively()
     }
 }
