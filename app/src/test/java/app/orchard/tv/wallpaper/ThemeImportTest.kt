@@ -110,4 +110,23 @@ class ThemeImportTest {
         assertEquals(5, dir.listFiles()!!.size)
         zip.delete(); dir.deleteRecursively()
     }
+
+    @Test
+    fun scanningStopsAtTheScanLimit() {
+        val dir = Files.createTempDirectory("theme").toFile()
+        val zip = zip("config.json" to 0L, "a.txt" to 10L * 1024 * 1024, "b.jpg" to 10L)
+        val (config, pictures) = ThemeImport.read(zip, dir, scanLimit = 5L * 1024 * 1024)!!
+        assertTrue(config.contains("columns"))
+        assertTrue(pictures.isEmpty())
+        assertEquals(0, dir.listFiles()!!.size)
+        zip.delete(); dir.deleteRecursively()
+    }
+
+    @Test
+    fun configPastTheScanLimitIsNotRead() {
+        val dir = Files.createTempDirectory("theme").toFile()
+        val zip = zip("a.jpg" to 10L, "skip.txt" to 10L * 1024 * 1024, "config.json" to 0L)
+        assertNull(ThemeImport.read(zip, dir, scanLimit = 5L * 1024 * 1024))
+        zip.delete(); dir.deleteRecursively()
+    }
 }

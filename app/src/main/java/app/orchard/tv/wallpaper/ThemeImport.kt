@@ -30,8 +30,21 @@ object ThemeImport {
     private const val MAX_ENTRY = 40L * 1024 * 1024
     // Unpacked, all pictures together: a zip that inflates past this (a zip bomb) stops there.
     private const val MAX_TOTAL = 200L * 1024 * 1024
+    // Inflated bytes read from the whole zip, skipped entries included (ZipInputStream inflates an entry it skips), so a zip bomb stops here.
+    private const val MAX_SCAN = 400L * 1024 * 1024
     private const val MAX_CONFIG = 1L * 1024 * 1024
     private val PICTURE = Regex("""\.(jpe?g|png|webp)$""", RegexOption.IGNORE_CASE)
+
+    private class Budget(private val input: InputStream, private var left: Long) : InputStream() {
+        var spent = false; private set
+        override fun read(): Int { val b = ByteArray(1); return if (read(b, 0, 1) < 0) -1 else b[0].toInt() and 0xff }
+        override fun read(b: ByteArray, off: Int, len: Int): Int {
+            if (left <= 0) { spent = true; return -1 }
+            val n = input.read(b, off, minOf(len.toLong(), left).toInt())
+            if (n > 0) left -= n
+            return n
+        }
+    }
 
     /** What a theme's config.json asks of Aerial; null where it says nothing Aerial can use. */
     data class Plan(
@@ -131,34 +144,55 @@ object ThemeImport {
     }
 
     /** config.json and the theme's pictures (unpacked into [dir]), wherever the folder sits in the zip. */
-    internal fun read(zip: File, dir: File): Pair<String, List<File>>? {
+    internal fun read(zip: File, dir: File, scanLimit: Long = MAX_SCAN): Pair<String, List<File>>? {
         var config: String? = null
         val pictures = sortedMapOf<String, File>()
         var left = MAX_TOTAL
         ZipInputStream(zip.inputStream().buffered()).use { z ->
+            val src = Budget(z, scanLimit)
+            val drain = ByteArray(64 * 1024)
             while (true) {
                 val e = z.nextEntry ?: break
+                if (e.isDirectory) continue
                 val name = e.name.replace('\\', '/')
                 val base = name.substringAfterLast('/')
-                if (e.isDirectory || name.contains("__MACOSX") || base.startsWith(".")) continue
-                if (base == "config.json") {
-                    if (config == null) {
-                        val out = ByteArrayOutputStream()
-                        if (copyLimited(z, out, MAX_CONFIG) >= 0) config = out.toString("UTF-8")
+                var pictureForEntry: Pair<String, File>? = null
+                var configForEntry = false
+                if (!name.contains("__MACOSX") && !base.startsWith(".")) {
+                    if (base == "config.json") {
+                        if (config == null) {
+                            val out = ByteArrayOutputStream()
+                            if (copyLimited(src, out, MAX_CONFIG) >= 0) {
+                                config = out.toString("UTF-8")
+                                configForEntry = true
+                            }
+                        }
+                    } else if (
+                        PICTURE.containsMatchIn(base) && !base.startsWith("screenshot") &&
+                        pictures.size < MAX_PICTURES && left > 0 && name !in pictures
+                    ) {
+                        // Named by its place in the zip, never by its path: nothing is written outside [dir].
+                        val file = File(dir, "${pictures.size}.bin")
+                        val n = file.outputStream().use { copyLimited(src, it, minOf(MAX_ENTRY, left)) }
+                        if (n < 0) {
+                            file.delete()
+                            if (left < MAX_ENTRY) left = 0
+                        } else {
+                            left -= n
+                            pictures[name] = file
+                            pictureForEntry = name to file
+                        }
                     }
-                    continue
                 }
-                if (!PICTURE.containsMatchIn(base) || base.startsWith("screenshot") || pictures.size >= MAX_PICTURES || left <= 0 || name in pictures) continue
-                // Named by its place in the zip, never by its path: nothing is written outside [dir].
-                val file = File(dir, "${pictures.size}.bin")
-                val n = file.outputStream().use { copyLimited(z, it, minOf(MAX_ENTRY, left)) }
-                if (n < 0) {
-                    file.delete()
-                    if (left < MAX_ENTRY) left = 0
-                    continue
+                while (src.read(drain) >= 0) {}
+                if (src.spent) {
+                    pictureForEntry?.let { (pictureName, file) ->
+                        file.delete()
+                        pictures.remove(pictureName)
+                    }
+                    if (configForEntry) config = null
+                    break
                 }
-                left -= n
-                pictures[name] = file
             }
         }
         return config?.let { it to pictures.values.toList() }
